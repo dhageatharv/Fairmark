@@ -1,0 +1,144 @@
+Product Requirements Document
+Contribution Fairness Audit & Appeal Engine
+Version 0.1  •  MVP planning  •  October 2026
+1. Product summary
+A web application that helps student teams document project work, review contribution records, resolve disagreements, and give teachers a transparent report. It does not claim to calculate a perfectly objective measure of effort and does not automatically assign grades.
+2. Problem statement
+In group projects, students may receive the same grade even when their contributions differ. Teachers often have limited visibility into each member’s work. Contribution claims can be incomplete, evidence may be missing, and peer feedback can be biased or disputed. The product provides a structured record and review process so decisions can be made with better context.
+3. Target users and roles
+Role
+Can do
+Must not do
+Student / team member
+View permitted project data; add tasks and contribution claims; attach evidence; confirm or challenge records; submit an appeal.
+Access another team’s private data or change a reviewer decision without authorization.
+Team lead (optional)
+Help organize tasks and review team records within granted permissions.
+View anonymous feedback identities or make final grading decisions by default.
+Teacher / reviewer
+Review reports; inspect evidence; respond to appeals; record reasoned outcomes.
+Treat automated flags as proof of misconduct or let the app assign final marks automatically.
+4. Goals and success criteria
+A team can create a project and add members.
+Members can record work and link supporting evidence.
+The app flags defined missing or conflicting records using deterministic rules.
+A student can challenge a record and submit additional context.
+An authorized reviewer can record an outcome without erasing the original history.
+A teacher can export a readable contribution report.
+Users cannot access data outside their authorized project and role.
+The app can be deployed publicly with fictional demo data and no secrets committed.
+5. MVP scope
+Included in the first version
+Authentication and basic profiles.
+Project creation and membership management.
+Task creation, assignment, effort estimate, status, and deadline.
+Contribution claims linked to tasks.
+Evidence metadata and secure file/link attachments.
+Evidence states: Submitted, Verified, Disputed, and Needs More Information.
+Rule-based flags for missing evidence, incomplete records, and conflicting confirmations.
+Dispute and appeal workflow with reviewer decisions.
+Audit timeline for important submissions, edits, reviews, and decisions.
+Teacher-facing project summary and downloadable report.
+Responsive UI, accessible forms, loading/empty/error states, and automated tests.
+Explicitly out of scope for MVP
+AI/LLM integration, AI-generated scoring, or AI-based evidence verification.
+Automatic allocation of individual grades or automatic accusations of free-riding.
+Payments, subscriptions, institution-wide LMS integrations, and complex university administration.
+Full GitHub, Figma, Google Drive, or LMS integrations; manual uploads and links come first.
+Biometric monitoring, keystroke tracking, invasive surveillance, or covert activity tracking.
+Claims that the audit log is tamper-proof against privileged database administrators.
+6. Core user workflow
+Create project — A project owner creates a project, sets basic details, and invites team members.
+Record work — A member creates or updates a task, records their contribution, estimates effort, and links a deliverable or explanation.
+Review record — A teammate or authorized reviewer confirms the record, disputes it, or requests more information.
+Flag discrepancy — The system applies documented rules to identify missing evidence, incomplete records, or conflicting claims.
+Appeal — The affected member submits an explanation or additional evidence; the original record remains available in history.
+Resolve — A reviewer records an outcome and reason, with date and reviewer identity visible to authorized users.
+Report — The teacher reviews contributions, evidence status, open disputes, and outcomes in one report.
+7. Example: Four students, 100-mark project
+Aarav, Diya, Kabir, and Meera work on a college project worth 100 marks. Aarav records backend work with code and API tests; Diya records UI design with a design link; Kabir records testing with test results; Meera says she integrated the modules but has not linked evidence yet.
+The system marks Meera’s claim as submitted or needing more information, depending on its review state; it does not conclude she did no work.
+A teammate challenges the record and explains what is unclear.
+Meera adds integration notes, a demo link, or other context.
+A reviewer checks the available information and records an outcome with reasons.
+The report shows evidence status and dispute history. The teacher—not the software—decides how this information affects the final 100 marks.
+8. Functional requirements
+ID
+Requirement
+Acceptance summary
+FR-01
+Authentication
+Users can sign up, sign in, sign out, and access permitted pages.
+FR-02
+Projects
+Authorized users can create projects and manage memberships.
+FR-03
+Tasks
+Members can create/update tasks with owner, status, effort estimate, and deadline.
+FR-04
+Contribution claims
+A member can submit a work claim linked to a task.
+FR-05
+Evidence
+A member can attach an evidence link or file with a description and timestamp.
+FR-06
+Review states
+Authorized users can set review status and record a reason.
+FR-07
+Rule-based flags
+The system flags defined data issues without claiming to verify truth automatically.
+FR-08
+Disputes
+Members can challenge a record and explain why.
+FR-09
+Appeals
+Affected members can add context/evidence; authorized reviewers can record outcomes.
+FR-10
+Audit history
+Important changes and review decisions create traceable events.
+FR-11
+Reports
+Authorized teachers/reviewers can view and export a project summary.
+FR-12
+Access control
+Database and storage permissions restrict records to authorized users and roles.
+9. Initial rule-based checks
+A contribution marked complete has no evidence link or explanation.
+A task is marked complete but required fields remain incomplete.
+Two reviewers provide contradictory confirmation states.
+A claim has been challenged and has no recorded resolution.
+An appeal remains pending beyond a configured review period, if deadlines are enabled.
+These are workflow warnings, not truth detectors. Rules, thresholds, and explanations must be documented and testable.
+10. Non-functional requirements
+Security: enforce authorization in the database, not only in frontend code.
+Privacy: use fictional demo data; restrict private peer feedback; do not expose secrets in GitHub.
+Reliability: provide clear loading, empty, success, and error states.
+Usability: responsive layouts and clear labels; users can understand why a record was flagged.
+Maintainability: typed components, migrations, reusable UI components, and documented setup.
+Testability: test permissions, rule outcomes, appeal transitions, and report generation.
+Deployment: public site deploys through a GitHub-connected Netlify workflow.
+11. Proposed technology direction
+Initial proposal, to be confirmed during architecture planning: React + TypeScript + Vite; Supabase Auth, PostgreSQL, Row Level Security, and Storage; Netlify hosting; GitHub version control; Vitest and React Testing Library. A separate Express server is not planned unless a specific requirement justifies it.
+12. Design requirements
+Use Vibe Bevvy as visual inspiration for color, typography, contrast, and visual personality; inspect actual site assets before finalizing exact font names and color values.
+Adapt the style to an academic product with readable dashboards and clear status states.
+Define reusable design tokens and components before building all screens.
+Do not copy beverage-specific content, assets, or branding.
+13. MVP acceptance checklist
+A new user can sign in and create a project.
+The owner can add the other three demo team members.
+Members can add tasks, contribution claims, and evidence.
+The system flags a missing-evidence scenario and explains why.
+A student can challenge a record and add information.
+A reviewer can resolve the dispute while the original event remains visible.
+A teacher can generate a report including evidence status and unresolved disputes.
+Unauthorized users cannot access private project data through direct requests.
+Tests pass, no secrets are in the public repository, and Netlify deployment works.
+14. Decisions to confirm during architecture
+Invitation method: invite link, email invitation, or both.
+Whether team lead is needed in the MVP or student and teacher roles are sufficient.
+Evidence file types and file-size limits.
+Whether peer reviews are in the first release or deferred until the core dispute workflow works.
+Report format and what each role can see.
+Retention and deletion rules for student data and audit events.
+Definition of success: A team can document contributions, resolve a disagreement through a traceable process, and give a teacher a useful evidence-based report—without AI and without the software pretending to determine the truth or final grade.

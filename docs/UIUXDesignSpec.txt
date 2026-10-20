@@ -1,0 +1,160 @@
+UI/UX Design Specification
+Contribution Fairness Audit & Appeal Engine
+Version 0.1  •  Visual reference: Vibe Bevvy •  October 2026
+1. Design direction
+Use Vibe Bevvy (https://vibebevvy.com/) as the primary visual reference for brand confidence, bold typography, strong contrast, energetic color use, and image-led editorial sections. Adapt its visual language for a student fairness platform rather than copying its beverage content, assets, or exact page layout.
+The product should feel distinctive and expressive, but the actual working dashboard must remain calm, readable, and trustworthy. Use expressive brand styling for the landing page and section headings; use restrained colors and consistent layouts for evidence, disputes, and reports.
+2. What we can and cannot confirm yet
+The live Vibe Bevvy page presents bold marketing headlines, product-led imagery, a clear navigation structure, repeated product cards, feature statements, testimonials, and a newsletter section. These patterns are visible in the public page content.
+The exact live site's CSS font-family declarations and computed color values have not yet been verified from its stylesheet. Do not tell Claude to use guessed font names or claim guessed hex codes are exact matches.
+Treat the initial tokens below as a proposed product palette inspired by the reference, not as an extracted copy of Vibe Bevvy's brand colors. Finalize exact font and reference tokens after browser/stylesheet inspection or visual comparison.
+Reference: https://vibebevvy.com/
+3. Proposed design principles
+Principle
+How we apply it
+Expressive brand
+Large, confident page titles and a distinctive accent color; avoid generic admin-template appearance.
+Editorial hierarchy
+Strong title/subtitle contrast, short blocks of copy, clear section rhythm and generous spacing.
+Functional clarity
+Evidence status and dispute actions must be unambiguous; no decorative effects that hide critical information.
+Trust and neutrality
+Use neutral styling for evidence and decisions. Red is for errors or urgent flags, not for labeling a person.
+Reusable system
+Use design tokens and shared components instead of one-off styling on every screen.
+Responsive by default
+Support laptop and mobile widths, including tables that become stacked cards or horizontally scrollable where appropriate.
+4. Proposed starter color tokens (not yet final)
+Token
+Provisional value
+Usage
+Brand ink
+#202124
+Primary text, navigation, high-contrast surfaces
+Canvas
+#F8F6F1
+Warm off-white page background
+Surface
+#FFFFFF
+Cards, forms and content panels
+Brand accent
+#E86B45
+Primary actions and selected highlights; use sparingly
+Secondary accent
+#D9E7A5
+Subtle emphasis and decorative brand moments
+Border
+#E4E0D8
+Dividers, card outlines and input borders
+Muted text
+#62666D
+Descriptions and secondary metadata
+Success
+#287A52
+Verified/completed state
+Warning
+#9A6400
+Needs review or missing information
+Danger
+#B42318
+Validation errors and high-priority issues
+These values are a starting direction only. Check contrast and revise after a reference screenshot/asset inspection. Status colors must also have text labels or icons; color alone must not communicate status.
+5. Typography system
+Do not guess Vibe Bevvy's exact font family. Inspect the live stylesheet or use a reliable browser font inspector before locking the brand typeface. Until verified, use this temporary pairing for prototypes:
+Role
+Temporary choice
+Guideline
+Display/headings
+Space Grotesk
+Bold, compact headlines; use sparingly on landing page and page titles.
+Body/UI
+Inter
+Readable interface copy, labels, forms, tables and long text.
+Data/IDs
+Inter with tabular numerals
+Keep marks, dates, effort estimates and IDs easy to compare.
+Typography scale proposal: page title 36–48 px desktop / 30–36 px mobile; section title 24–30 px; card title 16–20 px; body 14–16 px; metadata 12–13 px. Verify readability in the actual UI.
+6. Layout and component rules
+Element
+Initial guideline
+Page container
+Max width around 1280 px; responsive horizontal padding 20–32 px.
+Spacing scale
+Use 4, 8, 12, 16, 24, 32, 48, and 64 px tokens.
+Cards
+Prefer clear borders and generous padding; use shadows only when they add hierarchy.
+Buttons
+Primary, secondary, ghost, and destructive variants; visible focus and disabled states.
+Forms
+Persistent labels, helpful validation, clear error messages, no placeholder-only labels.
+Status badges
+Text + optional icon; Submitted, Verified, Disputed, Needs more information.
+Tables
+Readable row spacing, clear column labels, mobile alternative, and empty/loading/error states.
+Motion
+Short and purposeful transitions; respect reduced-motion preferences.
+Accessibility
+Keyboard navigation, visible focus, sufficient contrast, semantic headings and labels.
+7. Screen inventory
+Screen
+Main content
+Key interactions
+Public landing page
+Brand introduction, problem, workflow, key benefits, CTA, demo preview
+Sign up, sign in, explore demo
+Authentication
+Sign in / sign up / recovery
+Validate forms and handle errors
+Dashboard
+Projects, pending reviews, open disputes, recent activity
+Open/create a project
+Project overview
+Team members, milestones, progress and open flags
+Invite/manage members; navigate to tasks
+Tasks
+Task list, owner, effort estimate, status, deadline
+Create/edit task and mark progress
+Contribution detail
+Claim description, linked task, evidence, confirmations and status
+Add evidence, confirm, challenge
+Dispute detail
+Claimed facts, responses, evidence and timeline
+Submit response, request information, record outcome by role
+Appeal review
+Appeal statement, added evidence, reviewer decision form
+Accept, request more information, reject with reason, or mark unresolved
+Fairness report
+Contribution records, flags, evidence status, unresolved cases
+Filter and export report
+Settings
+Profile, project settings and membership
+Manage permitted settings
+8. Key UX rules for sensitive actions
+Never label a student as a free-rider based solely on an automated flag.
+Use neutral language such as 'Evidence missing' or 'Review needed' rather than blame-oriented language.
+Explain why a flag appeared and link to the specific record behind it.
+Let the affected member add context and preserve the original record in the history.
+Show reviewer decisions with a reason and timestamp.
+Do not expose anonymous reviewer identities to students through the UI or data APIs.
+Make destructive actions difficult to trigger accidentally and confirm them where appropriate.
+9. Landing page content outline
+Hero: a bold headline about fair, transparent group work; concise supporting copy; CTA to create a project or view demo.
+Problem section: uneven workload, invisible work, and disagreements about contribution.
+How it works: Record evidence → Review discrepancies → Resolve appeals → Share a teacher report.
+Feature section: evidence timeline, explainable flags, appeal workflow, and audit history.
+Product preview: a dashboard mockup using fictional student names and records.
+Trust section: no automatic grading, transparent rules, and role-based access.
+Final CTA and concise footer.
+10. Handoff requirements before implementation
+Inspect Vibe Bevvy in a browser and record actual font families, dominant colors, button styles, border radius, and image treatment where possible.
+Approve the final palette and font pairing; update this document with verified values.
+Create low-fidelity wireframes for dashboard, contribution detail, dispute/appeal, and teacher report.
+Create shared design tokens and component variants.
+Review responsive and accessibility states before implementation prompts are written.
+11. Design acceptance checklist
+All screens use the same approved color and typography tokens.
+Brand styling feels distinctive but does not reduce readability in data-heavy screens.
+Each screen includes loading, empty, error, and success states where relevant.
+Dispute statuses are explicit and understandable without color alone.
+Mobile layout is usable and keyboard focus is visible.
+No reference site's logo, product imagery, copy, or unique assets are copied.

@@ -1,0 +1,180 @@
+System Architecture
+Contribution Fairness Audit & Appeal Engine
+Version 0.1  •  Proposed design for review  •  October 2026
+1. Architecture goals
+Keep the MVP simple enough for one developer to build and maintain.
+Use a relational database because projects, memberships, tasks, claims, evidence, appeals, and reviews have clear relationships.
+Enforce permissions in the database and storage policies, not only in the frontend.
+Use transparent, deterministic rules for discrepancy detection; no AI in the MVP.
+Make changes traceable and test critical workflows before deployment.
+Deploy the public frontend through Netlify and maintain source code and migrations in GitHub.
+2. Proposed high-level architecture
+USER BROWSER
+  React + TypeScript + Vite (screens, forms, dashboards, client-side validation)
+        | HTTPS
+        v
+SUPABASE PLATFORM
+  Supabase Auth  -> user identity and sessions
+  PostgreSQL     -> projects, members, tasks, claims, evidence metadata, disputes, appeals, reviews, audit events
+  Row Level Security -> restrict rows by project membership and role
+  Supabase Storage -> private evidence files with controlled access
+        |
+        v
+NETLIFY
+  Hosts the built frontend; GitHub production branch triggers deploys
+A separate Express API is not part of the first version. Use Supabase's client with RLS for permitted data operations. Add a Netlify Function or other trusted server-side function only when a feature genuinely needs privileged execution.
+3. Technology choices
+Layer
+Choice
+Reason
+Frontend
+React + TypeScript + Vite
+Reusable UI, type safety, fast local development and straightforward static deployment.
+Styling
+CSS variables + chosen component approach
+Shared design tokens inspired by Vibe Bevvy; exact colors/fonts verified during design research.
+Authentication
+Supabase Auth
+Managed sign-up/sign-in and session handling.
+Database
+Supabase PostgreSQL
+Relational data, constraints, migrations and transactions.
+Authorization
+PostgreSQL Row Level Security
+Enforce project-level access for every query path.
+Evidence files
+Private Supabase Storage bucket
+Keep attachments private and issue access only to authorized users.
+Hosting
+Netlify
+Public HTTPS frontend and GitHub-connected deployments.
+Version control
+Git + GitHub
+Reviewable changes, issue tracking and source history.
+Testing
+Vitest + React Testing Library; SQL/RLS tests
+Test rules, forms, user flows and access restrictions.
+4. Core data model
+Table
+Purpose and key relationships
+profiles
+Profile details keyed to the authenticated user ID.
+projects
+Project metadata and creator/owner.
+project_members
+Connects users to projects; stores project-specific role and membership status.
+tasks
+Belongs to a project; may have an assigned member, effort estimate, status and due date.
+contributions
+A member's claim about work done; optionally linked to a task.
+evidence
+Metadata for a file or URL; linked to a contribution or task; includes submitter and review status.
+reviews
+Review/confirmation of a claim or evidence; visibility rules must be explicit.
+disputes
+Challenge to a contribution or evidence record; includes reason and status.
+appeals
+Additional response/evidence and the review outcome for a disputed decision.
+audit_events
+Important state changes, actor, timestamp, entity reference and safe change summary.
+assessments
+Optional snapshot of a rule-based assessment, rule version, flags and explanation.
+Use UUID primary keys, created_at/updated_at timestamps, foreign keys, constraints, and indexes for common project/member lookups. Keep review history and audit events separate from mutable current status.
+5. Relationships (simplified)
+auth.users 1 -> 1 profiles
+profiles M <-> N projects through project_members
+projects 1 -> N tasks
+projects 1 -> N contributions
+tasks 1 -> N contributions (optional link)
+contributions 1 -> N evidence
+contributions 1 -> N reviews and disputes
+disputes 1 -> N appeals / review events
+projects and relevant records 1 -> N audit_events
+6. Authorization rules
+Unauthenticated users cannot read private project records or evidence files.
+Project members can read only projects they belong to, subject to role and record visibility.
+Members can create contribution claims for themselves; editing or deleting another member's claims requires explicit authorization and should preserve history.
+Only authorized reviewers can verify evidence, resolve disputes, or record appeal outcomes.
+Anonymous peer feedback, if included, must not reveal the reviewer identity to ordinary project members. Decide whether the reviewer/teacher may see identities before implementing the feature.
+Storage policies must verify the user's project membership before granting access to evidence objects.
+Never put Supabase service-role keys or other privileged secrets in browser code, public GitHub, or Vite variables exposed to the client.
+7. Rule engine and evidence states
+Rule / state
+Behavior
+Submitted
+Evidence/claim has been supplied but not yet accepted by a reviewer.
+Verified
+An authorized human reviewer checked it and recorded acceptance; this is not proof of absolute truth.
+Disputed
+A permitted user has challenged the claim or evidence.
+Needs more information
+Required context or evidence is missing.
+Flag: missing evidence
+A claim/task is marked complete but lacks an evidence link or explanation.
+Flag: conflicting review
+Authorized reviewers gave inconsistent statuses.
+Flag: unresolved dispute
+A dispute remains open or has no outcome.
+The rules engine identifies process and data-quality problems. It does not decide whether a person is honest, infer effort from commit counts, or calculate final marks.
+8. Key data flow
+Sign in: Supabase Auth returns a session; frontend loads permitted project data.
+Create contribution: Member submits a claim and optional task link; database policies check access.
+Attach evidence: File is stored in a private bucket; metadata is written to the evidence table.
+Run rules: The application evaluates explicit rules and creates flags/assessment records where appropriate.
+Challenge or appeal: A member submits a dispute/appeal; state transition and event are recorded.
+Review: An authorized reviewer checks evidence and records outcome and reason.
+Report: Authorized reviewer queries permitted records and exports a summary.
+9. Audit design
+Record actor, action, target entity, timestamp, and a safe summary of the change.
+Do not store passwords, access tokens, signed URLs, or unnecessary sensitive content in audit events.
+Keep events append-only through application permissions and database design; do not claim protection from privileged administrators.
+Retain original contribution claims and review decisions when a dispute is corrected or resolved.
+Use database transactions for related state changes where partial updates would create inconsistent records.
+10. Deployment architecture
+GitHub repository contains source, migrations, tests, README, .gitignore and .env.example.
+Netlify builds the Vite app from the chosen production branch.
+Only public client configuration (such as Supabase URL and publishable/anon key) is exposed to the frontend; database RLS must still protect all data.
+Privileged secrets belong in server-side environment variables only.
+Supabase migrations are the source of truth for schema changes; apply migrations deliberately and test policies.
+Use fictional demo data. Do not commit real student records or private evidence.
+After each deployment, smoke-test sign-in, project access, evidence access, dispute resolution and report export.
+11. Test plan
+Test area
+Example test
+Authentication
+Signed-out visitor cannot open a private project page.
+Tenant isolation
+Member of Project A cannot read Project B records by changing a URL or request ID.
+Role permissions
+Student cannot resolve an appeal if only teacher/reviewer can do so.
+Evidence access
+Unauthorized user cannot fetch a private file directly.
+Rules
+Completed claim without evidence produces the expected flag and explanation.
+Disputes
+Challenge creates a traceable record and does not erase the original claim.
+Appeals
+Only permitted reviewers can record a final outcome.
+Audit
+Important state transitions create events with actor and timestamp.
+Reports
+Report includes allowed fields and excludes private reviewer identities when configured.
+Deployment
+Production build succeeds and core user flow works on the public site.
+12. Architecture decisions still open
+Whether peer reviews are part of MVP or a later release.
+Exact student/teacher invitation and role assignment flow.
+Whether reports are PDF, CSV, or both for the first release.
+Evidence file types, size limit, retention and deletion policy.
+Whether a teacher is attached to a project by invitation or can claim a project through a controlled workflow.
+Exact review permissions for team leads and whether they exist in MVP.
+13. Implementation order
+Create repository, install app dependencies, add lint/test scripts and environment placeholders.
+Set up Supabase project and commit initial database migrations.
+Implement authentication and role-aware routing.
+Implement project creation and membership with RLS tests.
+Implement tasks, contribution claims and evidence metadata/storage.
+Implement deterministic flags, disputes, appeals and audit events.
+Implement report screen/export and synthetic demo data.
+Apply design system, accessibility checks, integration tests, deployment and documentation.
+Status: Proposed architecture for review, not yet implemented. Confirm open decisions before using it as a coding contract.

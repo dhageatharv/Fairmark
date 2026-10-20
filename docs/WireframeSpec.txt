@@ -1,0 +1,207 @@
+Screen-by-Screen Wireframe Specification
+Contribution Fairness Audit & Appeal Engine
+Version 0.1 • Low-fidelity structure before visual design and implementation
+1. Purpose
+This document defines what each main screen contains, what users can do, and how they move between screens. It is a structural wireframe specification, not final visual design or production code. Apply the approved design tokens after reference inspection.
+2. Navigation model
+PUBLIC
+  Landing page -> Sign in / Sign up -> App
+
+AUTHENTICATED APP
+  Dashboard
+    -> Project overview
+         -> Tasks
+         -> Contribution detail
+              -> Add evidence
+              -> Challenge / dispute
+         -> Disputes and appeals
+         -> Fairness report
+         -> Project members / settings
+
+ROLE-SPECIFIC
+  Student: create claim, attach evidence, respond to dispute, submit appeal
+  Reviewer/teacher: review evidence, request information, resolve case, export report
+Navigation must be role-aware. Hiding a button is not security; backend/database policies must also enforce permissions.
+3. Screen 1 — Public landing page
+Purpose
+Explain the problem and product quickly, then let a visitor explore a fictional demo or create an account.
+[Brand / logo]                                      [How it works] [Sign in] [Get started]
+
+[Bold headline: Make group project contributions visible.]
+[Short supporting sentence explaining evidence, review and fair dispute handling.]
+[Primary CTA: Create a project] [Secondary CTA: Explore demo]
+
+[Product preview: fictional team dashboard]
+
+[Problem: Unequal workload | Invisible work | Unclear disputes]
+[How it works: Record -> Review -> Resolve -> Report]
+[Features: Evidence timeline | Explainable flags | Appeals | Teacher report]
+[Trust note: No automatic grading; human review for disputed evidence]
+[Footer: About / Privacy / GitHub]
+Primary action: sign up or sign in.
+Secondary action: open demo mode with fictional data.
+Do not expose real student records or require sign-in to see public marketing content.
+4. Screen 2 — Sign in / sign up
+[Brand]                         [Back to home]
+
+[Sign in / Create account]
+[Email address _______________________]
+[Password ___________________________]
+[Continue]
+[Forgot password?] [Create account / Sign in]
+[Inline error / success message]
+Show validation and server errors in plain language.
+Never reveal whether a particular email is registered in a way that enables account enumeration.
+Role assignment must not rely on a user selecting 'teacher' during sign-up without authorization.
+5. Screen 3 — Student dashboard
+[Sidebar: Overview | Projects | Reviews / Disputes | Profile]
+[Top bar: page title                                      [Create project]]
+
+[Welcome back, Student]
+[Projects: 3] [My open tasks: 5] [Items needing my response: 2]
+
+[My projects]
+[Project card: title | team | progress | open issues | Open project]
+[Project card: title | team | progress | open issues | Open project]
+
+[Needs attention]
+[Contribution record | reason flagged | due/action | View]
+[Recent activity timeline]
+Summary cards are navigational summaries, not opaque fairness scores.
+Show only records the signed-in user is allowed to see.
+Empty state: explain how to create or join the first project.
+6. Screen 4 — Project overview
+[Breadcrumb: Projects / Project name]                    [Project settings]
+[Project name] [Status] [Project deadline]
+[Members: avatars/names/roles] [Invite members]
+
+[Tabs: Overview | Tasks | Contributions | Disputes | Report]
+
+[Project progress] [Tasks completed / total] [Open disputes]
+[Workload snapshot: estimates and task status; label as indicative]
+
+[Recent contribution activity]
+[Open issues requiring action]
+[Milestones / deadlines]
+Invite links should be scoped, revocable, and expire where practical.
+Team member visibility and permissions must be explicit.
+7. Screen 5 — Tasks
+[Tasks] [Filter: status / member] [Create task]
+
+[Task title] [Owner] [Effort estimate] [Due date] [Status] [Open]
+[Task title] [Owner] [Effort estimate] [Due date] [Status] [Open]
+
+[Task detail drawer/page]
+  Description | owner | estimate | due date | status
+  Linked contribution claims | evidence | activity history
+  [Edit] [Update status] [Add contribution]
+Effort estimates are estimates, not proof of time spent or value delivered.
+Task status changes should be recorded in history where relevant.
+8. Screen 6 — Contribution detail and evidence
+[Breadcrumb: Project / Contributions / Claim ID]
+[Contribution title] [Status: Submitted / Verified / Disputed / Needs info]
+[Claimed by] [Related task] [Date submitted]
+
+[Description of work]
+[Effort estimate and rationale, if provided]
+
+[Evidence list]
+  Evidence title | type/link | submitted by | review state | [Open]
+  [Attach evidence] [Add explanation]
+
+[Review activity / confirmations]
+[Flag panel: what rule triggered, why, and which record is involved]
+
+[Actions: Confirm] [Challenge record] [Request more information]
+Clearly distinguish submitter claims from reviewer conclusions.
+A file/link being present does not mean the evidence is verified.
+Only show actions permitted for the current user's role and relationship to the record.
+9. Screen 7 — Dispute and appeal
+[Dispute #ID] [Status: Open / Needs information / Resolved / Unresolved]
+[What is being challenged?] [Link to original claim]
+
+[Original claim and evidence]
+[Challenge reason and submitted by]
+[Responses and additional evidence — chronological timeline]
+
+[Add response]
+[Text area: explain or provide context]
+[Attach evidence / link]
+[Submit response]
+
+[Reviewer panel — reviewer-only]
+[Decision: Accept correction / Request more info / Uphold record / Unresolved]
+[Reason required __________________________]
+[Save decision]
+Keep the original claim and previous decisions visible to authorized users.
+Require a reason for reviewer decisions.
+Use neutral wording; a dispute is not proof that anyone acted dishonestly.
+Student users must not see confidential reviewer notes or anonymous peer-review identities.
+10. Screen 8 — Teacher report
+[Project report] [Date range] [Export PDF] [Export CSV]
+[Project name | team | report generated at]
+
+[Overview: claims recorded | evidence verified | needs information | open disputes]
+
+[Contribution table]
+[Member] [Claims/tasks] [Evidence states] [Open disputes] [View details]
+
+[Flagged items]
+[Reason for flag] [Evidence/record link] [Current status]
+
+[Appeals and decisions]
+[Case] [Outcome] [Reason summary] [Date]
+
+[Limitations: records reflect submitted/reviewed evidence; this is not an automatic grade]
+Do not present an overall contribution percentage as objective truth unless a validated scoring model is later specified.
+Report must follow privacy rules; configure whether peer review identities are visible to teachers.
+The final grade remains the teacher's decision.
+11. Screen 9 — Members and settings
+[Project settings]
+[Project details: title | description | deadline]
+[Members: name | role | membership status | actions]
+[Invite member] [Revoke invite] [Remove member — confirmation required]
+
+[Account settings]
+[Display name] [Email] [Password/security settings] [Sign out]
+Only project owners or explicitly authorized roles can manage membership.
+Record sensitive membership changes in the audit timeline.
+12. Required UI states for every screen
+State
+Expected behavior
+Loading
+Show a restrained skeleton or progress indicator; avoid jumping layouts.
+Empty
+Explain why nothing is present and offer the next allowed action.
+Error
+Explain what failed and provide a safe retry path.
+Success
+Confirm the action and show the updated status.
+No permission
+Show an access-denied message without leaking private record details.
+Offline/network failure
+Preserve unsent form input where practical and explain how to retry.
+13. Responsive and accessibility requirements
+On narrow screens, collapse sidebar navigation into a menu.
+Convert wide data tables to stacked cards or allow deliberate horizontal scrolling with visible context.
+All controls must be keyboard accessible with visible focus.
+Use persistent form labels, clear error text, and semantic heading hierarchy.
+Never rely on color alone for Submitted, Verified, Disputed, or Needs More Information.
+Support reduced-motion preferences and maintain readable contrast.
+14. Implementation priority
+Priority
+Screens / capabilities
+P0
+Authentication, dashboard, project overview, tasks, contribution detail, evidence attachment, dispute/appeal flow, teacher report.
+P1
+Public landing page polish, project/member settings, report exports, demo mode, responsive refinement.
+Later
+External integrations, advanced scoring simulations, AI features (not part of MVP).
+15. Wireframe acceptance checklist
+Every MVP screen has a defined purpose, content structure, and main actions.
+Navigation between project, task, contribution, dispute, and report screens is clear.
+Role-specific actions are identified and enforced outside the UI too.
+Disputed claims preserve their history and allow a response.
+Reports distinguish submitted, verified, disputed, and missing evidence.
+Loading, empty, error, success, and permission-denied states are designed.
+Fictional demo data is used for public showcase.
