@@ -1,5 +1,5 @@
 Screen-by-Screen Wireframe Specification
-Contribution Fairness Audit & Appeal Engine
+Fairmark
 Version 0.1 • Low-fidelity structure before visual design and implementation
 1. Purpose
 This document defines what each main screen contains, what users can do, and how they move between screens. It is a structural wireframe specification, not final visual design or production code. Apply the approved design tokens after reference inspection.

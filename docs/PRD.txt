@@ -1,5 +1,5 @@
 Product Requirements Document
-Contribution Fairness Audit & Appeal Engine
+Fairmark
 Version 0.1  •  MVP planning  •  October 2026
 1. Product summary
 A web application that helps student teams document project work, review contribution records, resolve disagreements, and give teachers a transparent report. It does not claim to calculate a perfectly objective measure of effort and does not automatically assign grades.

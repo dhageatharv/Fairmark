@@ -1,5 +1,5 @@
 System Architecture
-Contribution Fairness Audit & Appeal Engine
+Fairmark
 Version 0.1  •  Proposed design for review  •  October 2026
 1. Architecture goals
 Keep the MVP simple enough for one developer to build and maintain.

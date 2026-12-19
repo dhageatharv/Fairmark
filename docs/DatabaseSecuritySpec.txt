@@ -1,4 +1,4 @@
-CONTRIBUTION FAIRNESS AUDIT & APPEAL ENGINE
+FAIRMARK
 DATABASE SCHEMA & SECURITY SPECIFICATION
 Version 0.1  |  Planning document  |  20 October 2026
 Prepared for implementation with Antigravity + Claude Opus. This proposal defines the data model and access rules; it is not an applied database migration.

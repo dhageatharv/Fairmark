@@ -1,5 +1,5 @@
 UI/UX Design Specification
-Contribution Fairness Audit & Appeal Engine
+Fairmark
 Version 0.1  •  Visual reference: Vibe Bevvy •  October 2026
 1. Design direction
 Use Vibe Bevvy (https://vibebevvy.com/) as the primary visual reference for brand confidence, bold typography, strong contrast, energetic color use, and image-led editorial sections. Adapt its visual language for a student fairness platform rather than copying its beverage content, assets, or exact page layout.

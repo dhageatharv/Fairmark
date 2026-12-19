@@ -29,3 +29,9 @@ coverage/
 
 # Supabase local
 .supabase/
+
+.env.*
+!.env.example
+
+# TypeScript build cache
+*.tsbuildinfo
