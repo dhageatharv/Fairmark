@@ -20,6 +20,7 @@ export interface ContributionClaimData {
   authorId?: string;
   userReview?: 'none' | 'acknowledged' | 'flagged';
   flagReason?: string;
+  flagReasons?: string[];
 }
 
 export const INITIAL_MOCK_CLAIMS: ContributionClaimData[] = [
@@ -98,11 +99,16 @@ export function ContributionClaimsList({
   const [flagError, setFlagError] = useState('');
 
   function handleConfirmFlag(claimId: string) {
-    if (!flagReasonInput.trim()) {
+    const trimmed = flagReasonInput.trim();
+    if (!trimmed) {
       setFlagError('A reason is required to flag for clarification.');
       return;
     }
-    onFlag?.(claimId, flagReasonInput.trim());
+    if (trimmed.length < 3) {
+      setFlagError('Please enter a flag reason of at least 3 characters.');
+      return;
+    }
+    onFlag?.(claimId, trimmed);
     setFlaggingClaimId(null);
     setFlagReasonInput('');
     setFlagError('');
@@ -237,6 +243,42 @@ export function ContributionClaimsList({
                 </div>
               </div>
             )}
+
+            {/* Peer Flag Clarification Notice (visible to author, team leader, and teammates) */}
+            {(() => {
+              const allReasons =
+                claim.flagReasons && claim.flagReasons.length > 0
+                  ? claim.flagReasons
+                  : claim.flagReason
+                  ? [claim.flagReason]
+                  : [];
+              const visibleReasons =
+                claim.userReview === 'flagged'
+                  ? allReasons.filter((r) => r !== claim.flagReason)
+                  : allReasons;
+
+              if (visibleReasons.length === 0) return null;
+
+              return (
+                <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3 text-xs space-y-1">
+                  <div className="font-bold text-amber-950 flex items-center gap-1.5">
+                    <span>⚑</span>
+                    <span>Flag Reason (Clarification Requested)</span>
+                  </div>
+                  {visibleReasons.length === 1 ? (
+                    <p className="text-amber-900 italic leading-relaxed">
+                      &quot;{visibleReasons[0]}&quot;
+                    </p>
+                  ) : (
+                    <ul className="list-disc list-inside space-y-0.5 text-amber-900 italic leading-relaxed">
+                      {visibleReasons.map((reason, idx) => (
+                        <li key={idx}>&quot;{reason}&quot;</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Peer Review Action Footer */}
             <div className="pt-3 text-xs text-brand-muted flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-warm-border/60">

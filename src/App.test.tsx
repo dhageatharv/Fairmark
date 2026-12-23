@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import { generateProjectReportCsv, sanitizeCsvCell } from './features/instructor/utils/csvExport';
 import { SAMPLE_PROJECT } from './features/projects/context/ProjectContext';
+import { ContributionClaimsList } from './features/contributions/components/ContributionClaimsList';
 
 describe('Landing Page & Mock Authentication Flow', () => {
   it('renders landing page with product explanation and mock notice', () => {
@@ -724,6 +725,89 @@ describe('Preserved Student Dashboard Features', () => {
     expect(
       screen.getByText(/Your contribution \(cannot review own work\)/i),
     ).toBeInTheDocument();
+  });
+
+  it('displays peer flag reason to claim author, team leader, and other project members', () => {
+    render(
+      <ContributionClaimsList
+        claims={[
+          {
+            id: 'c-author',
+            author: 'Alex Rivera (You)',
+            isYou: true,
+            authorColor: 'text-blue-700',
+            title: 'Own flagged claim',
+            description: 'Work logged by author',
+            status: 'Peer Flagged for Review',
+            statusVariant: 'warning',
+            evidenceType: 'none',
+            selfReportedHours: 2,
+            loggedDate: 'Logged Oct 21, 2026',
+            taskTitle: 'Task A',
+            userReview: 'none',
+            flagReason: 'Please attach benchmark output',
+            flagReasons: ['Please attach benchmark output'],
+          },
+          {
+            id: 'c-peer',
+            author: 'Sam Chen',
+            isYou: false,
+            authorColor: 'text-emerald-700',
+            title: 'Peer flagged claim viewed by team leader',
+            description: 'Work logged by teammate',
+            status: 'Peer Flagged for Review',
+            statusVariant: 'warning',
+            evidenceType: 'none',
+            selfReportedHours: 3,
+            loggedDate: 'Logged Oct 21, 2026',
+            taskTitle: 'Task B',
+            userReview: 'none',
+            flagReason: 'Unclear which endpoints were tested',
+            flagReasons: ['Unclear which endpoints were tested'],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(/"Please attach benchmark output"/i)).toBeInTheDocument();
+    expect(screen.getByText(/"Unclear which endpoints were tested"/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Flag Reason \(Clarification Requested\)/i)).toHaveLength(2);
+  });
+
+  it('enforces minimum 3-character flag reason in the inline flag form', () => {
+    const onFlagSpy = vi.fn();
+    render(
+      <ContributionClaimsList
+        claims={[
+          {
+            id: 'c-validate',
+            author: 'Jordan Lee',
+            isYou: false,
+            authorColor: 'text-purple-700',
+            title: 'Claim to validate',
+            description: 'Needs review',
+            status: 'Awaiting Peer Review',
+            statusVariant: 'warning',
+            evidenceType: 'none',
+            selfReportedHours: 2,
+            loggedDate: 'Logged Oct 21, 2026',
+            taskTitle: 'Task C',
+            userReview: 'none',
+          },
+        ]}
+        onFlag={onFlagSpy}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /⚑ Flag/i }));
+    const input = screen.getByPlaceholderText(/Please clarify which specific/i);
+    fireEvent.change(input, { target: { value: 'no' } });
+    fireEvent.click(screen.getByRole('button', { name: /Confirm Flag/i }));
+
+    expect(
+      screen.getByText(/Please enter a flag reason of at least 3 characters\./i),
+    ).toBeInTheDocument();
+    expect(onFlagSpy).not.toHaveBeenCalled();
   });
 });
 

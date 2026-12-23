@@ -127,6 +127,25 @@ export const claimService = {
       const claimReviews = reviewsByClaim.get(cRow.id) || [];
       const userReviewRecord = claimReviews.find((r) => r.reviewer_id === currentUserId);
 
+      const flaggedReviews = claimReviews.filter(
+        (r) => r.review_type === 'flagged' && Boolean(r.flag_reason?.trim())
+      );
+      const flagReasons = Array.from(
+        new Set(
+          flaggedReviews
+            .map((r) => r.flag_reason!.trim())
+            .filter(Boolean)
+        )
+      );
+
+      // Prefer the current user's own flag reason if they flagged it, otherwise show peer flag reasons
+      const effectiveFlagReason =
+        userReviewRecord?.review_type === 'flagged' && userReviewRecord.flag_reason?.trim()
+          ? userReviewRecord.flag_reason.trim()
+          : flagReasons.length > 0
+          ? flagReasons.join(' | ')
+          : undefined;
+
       const hasFlag = claimReviews.some((r) => r.review_type === 'flagged');
       const hasAck = claimReviews.some((r) => r.review_type === 'acknowledged');
 
@@ -163,7 +182,8 @@ export const claimService = {
         taskId: cRow.task_id || undefined,
         authorId: cRow.author_id,
         userReview: userReviewRecord ? (userReviewRecord.review_type as 'acknowledged' | 'flagged') : 'none',
-        flagReason: userReviewRecord?.flag_reason || undefined,
+        flagReason: effectiveFlagReason,
+        flagReasons: flagReasons.length > 0 ? flagReasons : undefined,
       };
     });
   },

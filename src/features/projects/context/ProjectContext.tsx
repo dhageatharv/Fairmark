@@ -839,6 +839,21 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       });
   }
 
+  function syncProjectClaimsFromSupabase(projectId: string, userId: string) {
+    claimService
+      .fetchClaimsByProject(projectId, userId)
+      .then((persistedClaims) => {
+        const applyClaims = (p: Project): Project =>
+          p.id === projectId ? { ...p, claims: persistedClaims } : p;
+        setProjects((prev) => prev.map(applyClaims));
+        setDiscoverableProjects((prev) => prev.map(applyClaims));
+        setActiveProject((prev) => (prev.id === projectId ? applyClaims(prev) : prev));
+      })
+      .catch((err: unknown) => {
+        console.error('Failed to refresh project claims from Supabase:', err);
+      });
+  }
+
   function acknowledgeClaim(projectId: string, claimId: string) {
     function updateClaim(p: Project): Project {
       if (p.id !== projectId) return p;
@@ -847,12 +862,24 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         claims: p.claims.map((c) => {
           if (c.id === claimId) {
             if (c.isYou) return c;
+            const currentReasons =
+              c.flagReasons && c.flagReasons.length > 0
+                ? c.flagReasons
+                : c.flagReason
+                ? [c.flagReason]
+                : [];
+            const remainingReasons =
+              c.userReview === 'flagged' && c.flagReason
+                ? currentReasons.filter((r) => r !== c.flagReason)
+                : currentReasons;
+            const hasRemainingFlags = remainingReasons.length > 0;
             return {
               ...c,
               userReview: 'acknowledged',
-              status: 'Peer Acknowledged',
-              statusVariant: 'info',
-              flagReason: undefined,
+              status: hasRemainingFlags ? 'Peer Flagged for Review' : 'Peer Acknowledged',
+              statusVariant: hasRemainingFlags ? 'warning' : 'info',
+              flagReason: hasRemainingFlags ? remainingReasons.join(' | ') : undefined,
+              flagReasons: hasRemainingFlags ? remainingReasons : undefined,
             };
           }
           return c;
@@ -869,13 +896,18 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       const targetClaim = targetProj?.claims.find((c) => c.id === claimId);
       claimService
         .acknowledgeClaim(claimId, user.id, targetClaim?.authorId)
+        .then(() => {
+          syncProjectClaimsFromSupabase(projectId, user.id);
+        })
         .catch((err: unknown) => {
           console.error('Failed to persist acknowledgement in Supabase:', err);
+          syncProjectClaimsFromSupabase(projectId, user.id);
         });
     }
   }
 
   function flagClaim(projectId: string, claimId: string, reason: string) {
+    const trimmedReason = reason.trim();
     function updateClaim(p: Project): Project {
       if (p.id !== projectId) return p;
       return {
@@ -883,12 +915,20 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         claims: p.claims.map((c) => {
           if (c.id === claimId) {
             if (c.isYou) return c;
+            const existingReasons =
+              c.flagReasons && c.flagReasons.length > 0
+                ? c.flagReasons
+                : c.flagReason
+                ? [c.flagReason]
+                : [];
+            const nextReasons = Array.from(new Set([trimmedReason, ...existingReasons]));
             return {
               ...c,
               userReview: 'flagged',
               status: demo ? 'Flagged for Clarification' : 'Peer Flagged for Review',
               statusVariant: 'warning',
-              flagReason: reason,
+              flagReason: trimmedReason,
+              flagReasons: nextReasons,
             };
           }
           return c;
@@ -904,9 +944,13 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       const targetProj = projects.find((p) => p.id === projectId) || activeProject;
       const targetClaim = targetProj?.claims.find((c) => c.id === claimId);
       claimService
-        .flagClaim(claimId, user.id, reason, targetClaim?.authorId)
+        .flagClaim(claimId, user.id, trimmedReason, targetClaim?.authorId)
+        .then(() => {
+          syncProjectClaimsFromSupabase(projectId, user.id);
+        })
         .catch((err: unknown) => {
           console.error('Failed to persist claim flag in Supabase:', err);
+          syncProjectClaimsFromSupabase(projectId, user.id);
         });
     }
   }
@@ -918,12 +962,24 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         ...p,
         claims: p.claims.map((c) => {
           if (c.id === claimId) {
+            const currentReasons =
+              c.flagReasons && c.flagReasons.length > 0
+                ? c.flagReasons
+                : c.flagReason
+                ? [c.flagReason]
+                : [];
+            const remainingReasons =
+              c.userReview === 'flagged' && c.flagReason
+                ? currentReasons.filter((r) => r !== c.flagReason)
+                : currentReasons;
+            const hasRemainingFlags = remainingReasons.length > 0;
             return {
               ...c,
               userReview: 'none',
-              status: 'Awaiting Peer Review',
+              status: hasRemainingFlags ? 'Peer Flagged for Review' : 'Awaiting Peer Review',
               statusVariant: 'warning',
-              flagReason: undefined,
+              flagReason: hasRemainingFlags ? remainingReasons.join(' | ') : undefined,
+              flagReasons: hasRemainingFlags ? remainingReasons : undefined,
             };
           }
           return c;
@@ -936,9 +992,15 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     setActiveProject((prev) => (prev.id === projectId ? updateClaim(prev) : prev));
 
     if (!demo && user) {
-      claimService.undoClaimReview(claimId, user.id).catch((err: unknown) => {
-        console.error('Failed to undo claim review in Supabase:', err);
-      });
+      claimService
+        .undoClaimReview(claimId, user.id)
+        .then(() => {
+          syncProjectClaimsFromSupabase(projectId, user.id);
+        })
+        .catch((err: unknown) => {
+          console.error('Failed to undo claim review in Supabase:', err);
+          syncProjectClaimsFromSupabase(projectId, user.id);
+        });
     }
   }
 
