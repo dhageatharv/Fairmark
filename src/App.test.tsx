@@ -422,9 +422,10 @@ describe('Priority 3: Project Setup, Invitations & Team Membership', () => {
     expect(screen.getByLabelText(/Project Name/i)).toBeDisabled();
     expect(screen.getByLabelText(/Course \/ Subject/i)).toBeDisabled();
 
-    // Save and Regenerate buttons are NOT rendered
+    // Save, Regenerate, and Delete Project buttons are NOT rendered for non-owners
     expect(screen.queryByRole('button', { name: /Save Project Details/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Regenerate Code/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Delete Project/i })).not.toBeInTheDocument();
   });
 
   it('owner can regenerate invitation code and copy code with feedback', () => {
@@ -446,6 +447,47 @@ describe('Priority 3: Project Setup, Invitations & Team Membership', () => {
     fireEvent.click(regenBtn);
 
     expect(screen.getByText(/New code generated: PROJ-/i)).toBeInTheDocument();
+  });
+
+  it('owner can cancel or permanently delete a project with confirmation and redirect to projects list', () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Project Setup & Team/i }));
+
+    // Delete Project option is visible to owner
+    const deleteBtn = screen.getByRole('button', { name: /^Delete Project$/i });
+    fireEvent.click(deleteBtn);
+
+    // Confirmation dialog warns about permanent deletion
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByText(/Confirm Permanent Project Deletion/i)).toBeInTheDocument();
+    expect(screen.getByText(/permanent and irreversible/i)).toBeInTheDocument();
+
+    // Cancel preserves the project
+    const alertDialog = screen.getByRole('alertdialog');
+    fireEvent.click(within(alertDialog).getByRole('button', { name: /^Cancel$/i }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete Project$/i })).toBeInTheDocument();
+
+    // Confirm deletion
+    fireEvent.click(screen.getByRole('button', { name: /^Delete Project$/i }));
+    const confirmDialog = screen.getByRole('alertdialog');
+    fireEvent.click(
+      within(confirmDialog).getByRole('button', { name: /Permanently Delete Project/i }),
+    );
+
+    // Redirects owner to /projects with success message and removed project
+    expect(
+      screen.getByRole('heading', { name: /Select or Join a Team Project/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Project "Distributed Database Sharding Engine" has been permanently deleted\./i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Your Projects \(0\)/i)).toBeInTheDocument();
   });
 });
 

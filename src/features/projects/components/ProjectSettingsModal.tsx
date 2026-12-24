@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useProject, ProjectMember } from '../context/ProjectContext';
 import { useAuth } from '../../auth/context/AuthContext';
 
@@ -8,11 +9,13 @@ interface ProjectSettingsModalProps {
 }
 
 export function ProjectSettingsModal({ isOpen, onClose }: ProjectSettingsModalProps) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const {
     activeProject,
     updateProjectDetails,
     regenerateInvitationCode,
+    deleteProject,
     isOwner,
   } = useProject();
 
@@ -26,6 +29,9 @@ export function ProjectSettingsModal({ isOpen, onClose }: ProjectSettingsModalPr
   const [formError, setFormError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [copyFeedback, setCopyFeedback] = useState('');
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Sync state when modal opens
@@ -37,6 +43,9 @@ export function ProjectSettingsModal({ isOpen, onClose }: ProjectSettingsModalPr
       setFormError('');
       setSuccessMessage('');
       setCopyFeedback('');
+      setIsDeleteConfirmOpen(false);
+      setIsDeleting(false);
+      setDeleteError('');
     }
   }, [isOpen]);
 
@@ -132,6 +141,45 @@ export function ProjectSettingsModal({ isOpen, onClose }: ProjectSettingsModalPr
     setCopyFeedback('Copied to clipboard!');
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setCopyFeedback(''), 3000);
+  }
+
+  function handleConfirmDeleteProject() {
+    if (!ownerOfProject || !currentProject || isDeleting) return;
+
+    const projectName = currentProject.name;
+    setDeleteError('');
+    setIsDeleting(true);
+
+    const res = deleteProject(currentProject.id);
+
+    const onDone = (success: boolean, message?: string, error?: string) => {
+      setIsDeleting(false);
+      if (!success) {
+        setDeleteError(error || 'Failed to delete project. Please try again.');
+        return;
+      }
+
+      setIsDeleteConfirmOpen(false);
+      onClose();
+      navigate('/projects', {
+        replace: true,
+        state: {
+          message: message || `Project "${projectName}" has been permanently deleted.`,
+        },
+      });
+    };
+
+    if (res instanceof Promise) {
+      res
+        .then((r) => onDone(r.success, r.message, r.error))
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : 'Failed to delete project.';
+          onDone(false, undefined, msg);
+        });
+      return;
+    }
+
+    onDone(res.success, res.message, res.error);
   }
 
   return (
@@ -411,6 +459,90 @@ export function ProjectSettingsModal({ isOpen, onClose }: ProjectSettingsModalPr
               </p>
             </div>
           </section>
+
+          {/* Section 4: Danger Zone — Owner Only Delete Project */}
+          {ownerOfProject && (
+            <section className="space-y-3.5 border-t border-warm-border/60 pt-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-status-danger font-display">
+                  4. Danger Zone
+                </h3>
+                <span className="text-[11px] text-brand-muted">
+                  Owner Only
+                </span>
+              </div>
+
+              {!isDeleteConfirmOpen ? (
+                <div className="p-4 rounded-2xl bg-status-danger-bg/40 border border-status-danger-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <h4 className="text-xs font-bold text-status-danger">
+                      Delete Project
+                    </h4>
+                    <p className="text-[11px] text-brand-muted leading-relaxed">
+                      Permanently delete this project and its associated tasks, team enrollments, and contribution claims. This action cannot be undone.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError('');
+                      setIsDeleteConfirmOpen(true);
+                    }}
+                    className="px-4 py-2 text-xs font-bold text-status-danger hover:text-white bg-white hover:bg-status-danger border border-status-danger/40 hover:border-status-danger rounded-full transition-all shrink-0 cursor-pointer shadow-2xs active:translate-y-0.5"
+                  >
+                    Delete Project
+                  </button>
+                </div>
+              ) : (
+                <div
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="delete-project-confirm-title"
+                  className="p-4 rounded-2xl bg-status-danger-bg border border-status-danger-border space-y-3.5"
+                >
+                  <div className="space-y-1">
+                    <h4
+                      id="delete-project-confirm-title"
+                      className="text-xs sm:text-sm font-bold text-status-danger font-display"
+                    >
+                      Confirm Permanent Project Deletion
+                    </h4>
+                    <p className="text-[11px] text-brand-ink leading-relaxed">
+                      Deleting <strong>{currentProject.name}</strong> is <strong>permanent and irreversible</strong>. All associated tasks, team member enrollments, contribution claims, and peer reviews will be permanently removed, and other members will immediately lose access.
+                    </p>
+                  </div>
+
+                  {deleteError && (
+                    <div className="p-3 bg-white border border-status-danger-border rounded-xl text-xs text-status-danger font-medium leading-relaxed">
+                      {deleteError}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={() => {
+                        setIsDeleteConfirmOpen(false);
+                        setDeleteError('');
+                      }}
+                      className="px-4 py-1.5 text-xs font-semibold text-brand-muted hover:text-brand-ink bg-white border border-warm-border rounded-full transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={handleConfirmDeleteProject}
+                      className="px-4 py-1.5 text-xs font-bold text-white bg-status-danger hover:bg-rose-700 active:bg-rose-800 border border-rose-900 rounded-full shadow-btn active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      {isDeleting ? 'Deleting Project...' : 'Permanently Delete Project'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
         </div>
 
         {/* Modal Footer */}

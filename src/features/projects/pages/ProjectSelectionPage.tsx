@@ -1,12 +1,15 @@
 import { useState, FormEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../auth/context/AuthContext';
 import { useProject, Project } from '../context/ProjectContext';
 import { FairmarkLogo } from '../../../components/common/FairmarkLogo';
 
 export function ProjectSelectionPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout } = useAuth();
+  const initialNotice = (location.state as { message?: string } | null)?.message || '';
+  const [statusNotice, setStatusNotice] = useState(initialNotice);
   const {
     projects,
     createProject,
@@ -185,6 +188,20 @@ export function ProjectSelectionPage() {
             Choose an existing project to open your student dashboard, or start/join a new team workspace below.
           </p>
         </div>
+
+        {statusNotice && (
+          <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl text-xs font-medium flex items-center justify-between gap-3 shadow-2xs">
+            <span>{statusNotice}</span>
+            <button
+              type="button"
+              onClick={() => setStatusNotice('')}
+              className="text-emerald-700 hover:text-emerald-950 font-bold text-base leading-none cursor-pointer"
+              aria-label="Dismiss notice"
+            >
+              &times;
+            </button>
+          </div>
+        )}
 
         {/* Enrolled Projects List */}
         <section className="space-y-3.5">

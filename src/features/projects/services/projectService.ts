@@ -406,4 +406,52 @@ export const projectService = {
 
     return { success: true, newCode };
   },
+
+  /**
+   * Permanently deletes a project and its cascading records via secure owner-enforced RPC.
+   */
+  async deleteProject(
+    projectId: string
+  ): Promise<{ success: boolean; message?: string; error?: string }> {
+    if (!projectId) {
+      return { success: false, error: 'Project ID is required.' };
+    }
+
+    const { data, error } = await supabase.rpc('delete_project', {
+      p_project_id: projectId,
+    });
+
+    if (error) {
+      if (
+        error.message?.includes('schema cache') ||
+        error.message?.includes('delete_project') ||
+        (error as { code?: string }).code === 'PGRST202'
+      ) {
+        return {
+          success: false,
+          error:
+            'Database setup required: The delete_project function was not found in the Supabase schema cache. Please apply the migration in Supabase SQL Editor and run: NOTIFY pgrst, \'reload schema\';',
+        };
+      }
+      return { success: false, error: error.message || 'Failed to delete project.' };
+    }
+
+    const result = data as {
+      success?: boolean;
+      message?: string;
+      error?: string;
+    } | null;
+
+    if (!result || result.success !== true) {
+      return {
+        success: false,
+        error: result?.error || 'Unable to delete project.',
+      };
+    }
+
+    return {
+      success: true,
+      message: result.message || 'Project has been permanently deleted.',
+    };
+  },
 };

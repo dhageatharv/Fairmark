@@ -363,6 +363,16 @@ export interface Database {
           error?: string;
         };
       };
+      delete_project: {
+        Args: {
+          p_project_id: string;
+        };
+        Returns: {
+          success: boolean;
+          message?: string;
+          error?: string;
+        };
+      };
     };
   };
 }

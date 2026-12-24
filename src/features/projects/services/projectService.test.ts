@@ -400,4 +400,88 @@ describe('Project Service Layer', () => {
       expect(res.error).toBe('Permission denied');
     });
   });
+
+  describe('deleteProject', () => {
+    it('validates that projectId is required', async () => {
+      const res = await projectService.deleteProject('');
+      expect(res.success).toBe(false);
+      expect(res.error).toBe('Project ID is required.');
+      expect(supabase.rpc).not.toHaveBeenCalled();
+    });
+
+    it('calls delete_project RPC and returns success for authorized owner', async () => {
+      vi.mocked(supabase.rpc).mockResolvedValueOnce({
+        data: {
+          success: true,
+          message: 'Project "Distributed Engine" and its associated data have been permanently deleted.',
+        },
+        error: null,
+      } as any);
+
+      const res = await projectService.deleteProject('proj-1');
+
+      expect(supabase.rpc).toHaveBeenCalledWith('delete_project', {
+        p_project_id: 'proj-1',
+      });
+      expect(res.success).toBe(true);
+      expect(res.message).toMatch(/permanently deleted/i);
+    });
+
+    it('returns authorization error when non-owner attempts deletion via database RPC', async () => {
+      vi.mocked(supabase.rpc).mockResolvedValueOnce({
+        data: {
+          success: false,
+          error: 'Authorization error: Only the project owner can permanently delete this project.',
+        },
+        error: null,
+      } as any);
+
+      const res = await projectService.deleteProject('proj-1');
+
+      expect(res.success).toBe(false);
+      expect(res.error).toMatch(/Only the project owner can permanently delete/i);
+    });
+
+    it('returns data retention error when project has formal dispute records', async () => {
+      vi.mocked(supabase.rpc).mockResolvedValueOnce({
+        data: {
+          success: false,
+          error: 'Data Retention Policy: Project "Distributed Engine" cannot be permanently deleted because it contains formal academic dispute records.',
+        },
+        error: null,
+      } as any);
+
+      const res = await projectService.deleteProject('proj-1');
+
+      expect(res.success).toBe(false);
+      expect(res.error).toMatch(/Data Retention Policy/i);
+    });
+
+    it('surfaces clear migration message when delete_project is missing from schema cache (PGRST202)', async () => {
+      vi.mocked(supabase.rpc).mockResolvedValueOnce({
+        data: null,
+        error: {
+          code: 'PGRST202',
+          message: 'Could not find the function public.delete_project in the schema cache',
+        },
+      } as any);
+
+      const res = await projectService.deleteProject('proj-1');
+
+      expect(res.success).toBe(false);
+      expect(res.error).toMatch(/Database setup required: The delete_project function was not found/i);
+    });
+
+    it('never reports false success when RPC returns null or non-true payload', async () => {
+      vi.mocked(supabase.rpc).mockResolvedValueOnce({
+        data: null,
+        error: null,
+      } as any);
+
+      const res = await projectService.deleteProject('proj-1');
+
+      expect(res.success).toBe(false);
+      expect(res.error).toBe('Unable to delete project.');
+    });
+  });
 });

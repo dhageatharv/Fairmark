@@ -264,6 +264,9 @@ interface ProjectContextType {
   ) =>
     | { success: boolean; newCode?: string; error?: string }
     | Promise<{ success: boolean; newCode?: string; error?: string }>;
+  deleteProject: (
+    projectId: string
+  ) => { success: boolean; message?: string; error?: string } | Promise<{ success: boolean; message?: string; error?: string }>;
   updateTaskStatus: (projectId: string, taskId: string, newStatus: TaskItem['status']) => void;
   addClaim: (projectId: string, newClaim: ContributionClaimData) => void;
   acknowledgeClaim: (projectId: string, claimId: string) => void;
@@ -751,6 +754,69 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       setActiveProject((prev) =>
         prev.id === projectId ? { ...prev, invitationCode: res.newCode! } : prev
       );
+
+      return res;
+    })();
+  }
+
+  function deleteProject(
+    projectId: string
+  ):
+    | { success: boolean; message?: string; error?: string }
+    | Promise<{ success: boolean; message?: string; error?: string }> {
+    if (demo) {
+      const currentUserId = user?.id || 'user-alex-rivera';
+      const target =
+        discoverableProjects.find((p) => p.id === projectId) ||
+        projects.find((p) => p.id === projectId);
+
+      if (!target) {
+        return { success: false, error: 'Project not found.' };
+      }
+
+      if (target.ownerId !== currentUserId) {
+        return {
+          success: false,
+          error: `Only the project owner (${target.ownerName}) can delete this project.`,
+        };
+      }
+
+      const remainingProjects = projects.filter((p) => p.id !== projectId);
+      setProjects(remainingProjects);
+      setDiscoverableProjects((prev) => prev.filter((p) => p.id !== projectId));
+
+      if (activeProject.id === projectId) {
+        setActiveProject(remainingProjects[0] || EMPTY_PROJECT);
+      }
+
+      return {
+        success: true,
+        message: `Project "${target.name}" has been permanently deleted.`,
+      };
+    }
+
+    // Live Supabase mode
+    return (async () => {
+      const target = projects.find((p) => p.id === projectId);
+      if (target && user && target.ownerId !== user.id) {
+        return {
+          success: false,
+          error: `Only the project owner (${target.ownerName}) can delete this project.`,
+        };
+      }
+
+      const res = await projectService.deleteProject(projectId);
+      if (!res.success) {
+        return res;
+      }
+
+      const remainingProjects = projects.filter((p) => p.id !== projectId);
+      setProjects(remainingProjects);
+      setDiscoverableProjects((prev) => prev.filter((p) => p.id !== projectId));
+
+      if (activeProject.id === projectId) {
+        setActiveProject(remainingProjects[0] || EMPTY_PROJECT);
+      }
 
       return res;
     })();
@@ -1381,6 +1447,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         joinProject,
         updateProjectDetails,
         regenerateInvitationCode,
+        deleteProject,
         updateTaskStatus,
         addClaim,
         acknowledgeClaim,
